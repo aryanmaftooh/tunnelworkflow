@@ -1,0 +1,30 @@
+name: Ping 194.5.207.107
+
+on:
+  workflow_dispatch:        # run manually from the Actions tab
+  schedule:
+    - cron: "*/15 * * * *"  # every 15 minutes (GitHub's minimum is 5)
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TARGET: 194.5.207.107
+    steps:
+      - name: Ping (ICMP)
+        id: icmp
+        continue-on-error: true
+        run: ping -c 4 -W 5 "$TARGET"
+
+      - name: Fallback - TCP check on 443 and 80
+        if: steps.icmp.outcome == 'failure'
+        run: |
+          for port in 443 80; do
+            if timeout 5 bash -c "</dev/tcp/$TARGET/$port"; then
+              echo "TCP $port reachable"
+              exit 0
+            fi
+          done
+          echo "Host unreachable via ICMP and TCP (80/443)"
+          exit 1
