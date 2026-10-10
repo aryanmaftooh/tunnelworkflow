@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      TARGET: 194.5.207.107
+      TARGET: google.com
     steps:
       - name: Ping (ICMP)
         id: icmp
