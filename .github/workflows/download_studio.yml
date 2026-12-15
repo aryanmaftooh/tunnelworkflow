@@ -1,0 +1,35 @@
+
+name: Download Android Studio
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Android Studio
+        run: |
+          mkdir -p downloads
+          curl -L --fail --retry 3 \
+            "https://edgedl.me.gvt1.com/android/studio/install/2026.2.3.6/android-studio-rabbit3-windows.exe" \
+            -o downloads/android-studio-rabbit3-windows.exe
+
+      - name: Commit and push installer
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add downloads/android-studio-rabbit3-windows.exe
+          git commit -m "Add Android Studio Windows installer" || echo "No changes to commit"
+          git push
