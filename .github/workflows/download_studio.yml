@@ -1,35 +1,61 @@
 
-name: Download Android Studio
+name: Download, Split and Push
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+    inputs:
+      download_url:
+        description: "Direct download URL"
+        required: true
+        type: string
+      file_name:
+        description: "Original filename (e.g. backup.zip)"
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  download:
+  download-split-push:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download Android Studio
+      - name: Download file
+        env:
+          DOWNLOAD_URL: ${{ inputs.download_url }}
+          FILE_NAME: ${{ inputs.file_name }}
         run: |
           mkdir -p downloads
-          curl -L --fail --retry 3 \
-            "https://edgedl.me.gvt1.com/android/studio/install/2026.2.3.6/android-studio-rabbit3-windows.exe" \
-            -o downloads/android-studio-rabbit3-windows.exe
 
-      - name: Commit and push installer
+          curl -fL --retry 3 \
+            "$DOWNLOAD_URL" \
+            -o "/tmp/$FILE_NAME"
+
+          ls -lh "/tmp/$FILE_NAME"
+
+      - name: Split into 90 MB chunks
+        env:
+          FILE_NAME: ${{ inputs.file_name }}
+        run: |
+          mkdir -p "downloads/$FILE_NAME.parts"
+
+          split -b 90M -d -a 4 \
+            "/tmp/$FILE_NAME" \
+            "downloads/$FILE_NAME.parts/part_"
+
+          echo "Chunks created:"
+          ls -lh "downloads/$FILE_NAME.parts/"
+
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add downloads/android-studio-rabbit3-windows.exe
-          git commit -m "Add Android Studio Windows installer" || echo "No changes to commit"
+          git add downloads/
+
+          git commit -m "Add split download"
           git push
